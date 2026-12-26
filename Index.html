@@ -19,6 +19,7 @@
     />
 
     <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to dashboard</a>
@@ -50,7 +51,7 @@
           </div>
         </div>
 
-        <time class="header-date" datetime="2026-12-21">Monday, 21 December</time>
+        <time id="current-date" class="header-date" datetime=""></time>
       </div>
     </header>
 
@@ -63,14 +64,14 @@
             <span class="status-dot" aria-hidden="true"></span>
             Daily Overview
           </p>
-          <h1 id="greeting-heading" class="intro-title">Good evening!</h1>
+          <h1 id="greeting-heading" class="intro-title">Welcome back!</h1>
           <p class="intro-subtitle">
-            You're making steady progress. Stay focused on today's routines to
-            keep your momentum going.
+            Stay consistent with today's routines. Track your progress one habit
+            at a time.
           </p>
         </section>
 
-        <!-- Summary Statistics (3 cards) -->
+        <!-- Summary Statistics (3 dynamic cards) -->
         <section class="summary" aria-labelledby="summary-heading">
           <h2 id="summary-heading" class="sr-only">Daily summary statistics</h2>
           <div class="summary-grid">
@@ -102,13 +103,13 @@
                   </svg>
                 </span>
               </div>
-              <p class="stat-value stat-value--teal">3/5</p>
-              <p class="stat-meta">Habits completed</p>
+              <p id="stat-done-value" class="stat-value stat-value--teal">0/0</p>
+              <p id="stat-done-meta" class="stat-meta">Habits completed today</p>
             </article>
 
             <article class="stat-card">
               <div class="stat-header">
-                <h3 class="stat-title">Best Streak</h3>
+                <h3 class="stat-title">Remaining</h3>
                 <span class="stat-icon stat-icon--amber" aria-hidden="true">
                   <svg
                     width="20"
@@ -117,8 +118,15 @@
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                   >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
                     <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
+                      d="M12 7.5V12L15 13.75"
                       stroke="currentColor"
                       stroke-width="2"
                       stroke-linecap="round"
@@ -127,13 +135,15 @@
                   </svg>
                 </span>
               </div>
-              <p class="stat-value">12 days</p>
-              <p class="stat-meta">Your personal best</p>
+              <p id="stat-remaining-value" class="stat-value">0</p>
+              <p id="stat-remaining-meta" class="stat-meta">
+                Left to complete today
+              </p>
             </article>
 
             <article class="stat-card">
               <div class="stat-header">
-                <h3 class="stat-title">This Week</h3>
+                <h3 class="stat-title">Total Habits</h3>
                 <span class="stat-icon stat-icon--navy" aria-hidden="true">
                   <svg
                     width="20"
@@ -143,7 +153,7 @@
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M5 19V13M12 19V8M19 19V5"
+                      d="M4 6H20M4 12H20M4 18H14"
                       stroke="currentColor"
                       stroke-width="2"
                       stroke-linecap="round"
@@ -151,13 +161,107 @@
                   </svg>
                 </span>
               </div>
-              <p class="stat-value">78%</p>
-              <p class="stat-meta">Weekly completion rate</p>
+              <p id="stat-total-value" class="stat-value">0</p>
+              <p id="stat-total-meta" class="stat-meta">Active habits tracked</p>
             </article>
           </div>
         </section>
 
-        <!-- Habit Tracker Section (5 cards) -->
+        <!-- Daily Quote Section -->
+        <section class="quote-section" aria-labelledby="quote-heading">
+          <h2 id="quote-heading" class="sr-only">Daily inspiration</h2>
+          <article class="quote-card" aria-live="polite">
+            <span class="quote-icon" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M7.17 6C4.92 6 3 7.9 3 10.25C3 12.48 4.65 14.13 6.66 14.13C6.83 15.83 5.79 17.34 4 18.02L4.92 19.8C8.32 18.59 10.8 15.58 10.8 11.42C10.8 7.96 9.31 6 7.17 6ZM17.37 6C15.12 6 13.2 7.9 13.2 10.25C13.2 12.48 14.85 14.13 16.86 14.13C17.03 15.83 15.99 17.34 14.2 18.02L15.12 19.8C18.52 18.59 21 15.58 21 11.42C21 7.96 19.51 6 17.37 6Z"
+                />
+              </svg>
+            </span>
+            <div class="quote-content">
+              <p id="quote-text" class="quote-text is-loading">
+                Finding your daily inspiration...
+              </p>
+              <p id="quote-author" class="quote-author" hidden></p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Add Habit Section -->
+        <section class="add-habit" aria-labelledby="add-habit-heading">
+          <div class="add-habit-card">
+            <div class="add-habit-header">
+              <h2 id="add-habit-heading" class="add-habit-title">
+                Add a New Habit
+              </h2>
+              <p class="add-habit-subtitle">
+                Pick an icon and give your habit a clear, simple name.
+              </p>
+            </div>
+
+            <form id="add-habit-form" class="add-habit-form" novalidate>
+              <div class="form-row">
+                <div class="input-group">
+                  <label for="habit-name-input" class="sr-only">
+                    Habit name
+                  </label>
+                  <input
+                    id="habit-name-input"
+                    class="habit-input"
+                    type="text"
+                    name="habitName"
+                    placeholder="e.g., Morning journaling"
+                    maxlength="60"
+                    autocomplete="off"
+                    aria-describedby="form-feedback"
+                  />
+                </div>
+                <button type="submit" class="btn-add-habit">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 5V19M5 12H19"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  Add Habit
+                </button>
+              </div>
+
+              <div class="emoji-field">
+                <span id="emoji-label" class="emoji-label">Choose an icon</span>
+                <div
+                  id="emoji-picker"
+                  class="emoji-picker"
+                  role="group"
+                  aria-labelledby="emoji-label"
+                ></div>
+              </div>
+
+              <p
+                id="form-feedback"
+                class="form-feedback"
+                role="alert"
+                aria-live="polite"
+              ></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- Habit Tracker Section (Rendered dynamically via script.js) -->
         <section class="habits" aria-labelledby="habits-heading">
           <div class="section-header">
             <h2 id="habits-heading" class="section-title">My Daily Habits</h2>
@@ -166,277 +270,40 @@
             </p>
           </div>
 
-          <div class="habits-grid">
-            <!-- Habit 1: Reading -->
-            <article class="habit-card habit-card--reading">
-              <div class="habit-top">
-                <span class="habit-emoji" aria-hidden="true">&#128218;</span>
-                <span class="streak-pill" aria-label="Streak: 7 days">
-                  <svg
-                    class="streak-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  7 days streak
-                </span>
-              </div>
-              <div class="habit-body">
-                <h3 class="habit-title">Reading</h3>
-                <p class="habit-description">Read at least 20 pages today.</p>
-              </div>
-              <button
-                type="button"
-                class="btn-complete"
-                aria-label="Mark Reading complete"
-              >
-                <svg
-                  class="btn-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 12.5L9.5 17L19 7.5"
-                    stroke="currentColor"
-                    stroke-width="2.25"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Complete
-              </button>
-            </article>
+          <div id="habits-grid" class="habits-grid"></div>
 
-            <!-- Habit 2: Exercise -->
-            <article class="habit-card habit-card--exercise">
-              <div class="habit-top">
-                <span class="habit-emoji" aria-hidden="true">&#127939;</span>
-                <span class="streak-pill" aria-label="Streak: 12 days">
-                  <svg
-                    class="streak-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  12 days streak
-                </span>
-              </div>
-              <div class="habit-body">
-                <h3 class="habit-title">Exercise</h3>
-                <p class="habit-description">Move your body and stay active.</p>
-              </div>
-              <button
-                type="button"
-                class="btn-complete"
-                aria-label="Mark Exercise complete"
+          <!-- Empty State (shown when no habits exist) -->
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-state-icon" aria-hidden="true">
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                <svg
-                  class="btn-icon"
+                <rect
+                  x="4"
+                  y="5"
                   width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 12.5L9.5 17L19 7.5"
-                    stroke="currentColor"
-                    stroke-width="2.25"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Complete
-              </button>
-            </article>
-
-            <!-- Habit 3: Drink Water -->
-            <article class="habit-card habit-card--water">
-              <div class="habit-top">
-                <span class="habit-emoji" aria-hidden="true">&#128167;</span>
-                <span class="streak-pill" aria-label="Streak: 5 days">
-                  <svg
-                    class="streak-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  5 days streak
-                </span>
-              </div>
-              <div class="habit-body">
-                <h3 class="habit-title">Drink Water</h3>
-                <p class="habit-description">
-                  Stay hydrated throughout the day.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn-complete"
-                aria-label="Mark Drink Water complete"
-              >
-                <svg
-                  class="btn-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 12.5L9.5 17L19 7.5"
-                    stroke="currentColor"
-                    stroke-width="2.25"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Complete
-              </button>
-            </article>
-
-            <!-- Habit 4: Meditation -->
-            <article class="habit-card habit-card--meditation">
-              <div class="habit-top">
-                <span class="habit-emoji" aria-hidden="true">&#129496;</span>
-                <span class="streak-pill" aria-label="Streak: 3 days">
-                  <svg
-                    class="streak-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  3 days streak
-                </span>
-              </div>
-              <div class="habit-body">
-                <h3 class="habit-title">Meditation</h3>
-                <p class="habit-description">
-                  Take a few minutes to reset your mind.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn-complete"
-                aria-label="Mark Meditation complete"
-              >
-                <svg
-                  class="btn-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 12.5L9.5 17L19 7.5"
-                    stroke="currentColor"
-                    stroke-width="2.25"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Complete
-              </button>
-            </article>
-
-            <!-- Habit 5: Coding -->
-            <article class="habit-card habit-card--coding">
-              <div class="habit-top">
-                <span class="habit-emoji" aria-hidden="true">&#128187;</span>
-                <span class="streak-pill" aria-label="Streak: 9 days">
-                  <svg
-                    class="streak-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 22C16.1421 22 19 18.9267 19 15.05C19 11.7975 16.95 8.51 14.575 6.45C14.12 8.02 13.3 9.09 12.1 9.6C12.35 6.82 11.08 4.1 8.85 2.5C8.55 5.47 6.85 7.45 5.87 9.65C5.29 10.97 5 12.42 5 13.9C5 18.42 7.91 22 12 22Z"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                  9 days streak
-                </span>
-              </div>
-              <div class="habit-body">
-                <h3 class="habit-title">Coding</h3>
-                <p class="habit-description">
-                  Practice and improve your technical skills.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn-complete"
-                aria-label="Mark Coding complete"
-              >
-                <svg
-                  class="btn-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 12.5L9.5 17L19 7.5"
-                    stroke="currentColor"
-                    stroke-width="2.25"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                Complete
-              </button>
-            </article>
+                  height="14"
+                  rx="3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <path
+                  d="M9 12H15M12 9V15"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h3 class="empty-state-title">Ready for a fresh start</h3>
+            <p class="empty-state-text">
+              No habits yet. Start building a better routine, one habit at a
+              time.
+            </p>
           </div>
         </section>
       </div>
