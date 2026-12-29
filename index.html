@@ -71,9 +71,9 @@
           </p>
         </section>
 
-        <!-- Summary Statistics (3 dynamic cards) -->
+        <!-- Summary Statistics (4 dynamic cards) -->
         <section class="summary" aria-labelledby="summary-heading">
-          <h2 id="summary-heading" class="sr-only">Daily summary statistics</h2>
+          <h2 id="summary-heading" class="sr-only">Daily and weekly summary statistics</h2>
           <div class="summary-grid">
             <article class="stat-card stat-card--highlight">
               <div class="stat-header">
@@ -109,8 +109,61 @@
 
             <article class="stat-card">
               <div class="stat-header">
-                <h3 class="stat-title">Remaining</h3>
+                <h3 class="stat-title">Best Streak</h3>
                 <span class="stat-icon stat-icon--amber" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M12.5 3.5C12.8 6.4 10.6 8.1 9.5 9.8C8.8 10.9 8.5 12 8.5 13C8.5 15.2 10.1 17 12.2 17C14.3 17 16 15.3 16 13.1C16 11.4 15.1 9.9 14.2 8.8C16.9 9.7 19 12.2 19 15.2C19 18.8 16 21 12 21C8 21 5 18.4 5 14.7C5 10.7 8.1 7.6 10.4 5.2C11.1 4.5 11.8 3.9 12.5 3.5Z"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-best-streak-value" class="stat-value">0 days</p>
+              <p id="stat-best-streak-meta" class="stat-meta">
+                No active streak yet
+              </p>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-header">
+                <h3 class="stat-title">This Week</h3>
+                <span class="stat-icon stat-icon--teal" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M5 19V13M10 19V9M15 19V11M20 19V5"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-weekly-value" class="stat-value">0%</p>
+              <p id="stat-weekly-meta" class="stat-meta">
+                Last 7 days completion rate
+              </p>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-header">
+                <h3 class="stat-title">Remaining</h3>
+                <span class="stat-icon stat-icon--navy" aria-hidden="true">
                   <svg
                     width="20"
                     height="20"
@@ -140,30 +193,58 @@
                 Left to complete today
               </p>
             </article>
+          </div>
+        </section>
 
-            <article class="stat-card">
-              <div class="stat-header">
-                <h3 class="stat-title">Total Habits</h3>
-                <span class="stat-icon stat-icon--navy" aria-hidden="true">
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M4 6H20M4 12H20M4 18H14"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </span>
+        <!-- Weekly Progress Chart (Last 7 Days, pure CSS) -->
+        <section class="weekly-chart-section" aria-labelledby="weekly-chart-heading">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-heading-group">
+                <h2 id="weekly-chart-heading" class="chart-title">
+                  Weekly Progress
+                </h2>
+                <p id="weekly-chart-subtitle" class="chart-subtitle">
+                  Daily habit completion across the last 7 days.
+                </p>
               </div>
-              <p id="stat-total-value" class="stat-value">0</p>
-              <p id="stat-total-meta" class="stat-meta">Active habits tracked</p>
-            </article>
+              <div class="chart-header-meta">
+                <span id="weekly-chart-summary" class="chart-summary-pill">
+                  0% avg
+                </span>
+                <div class="chart-legend" aria-hidden="true">
+                  <span class="legend-item">
+                    <span class="legend-swatch legend-swatch--past"></span>
+                    Past days
+                  </span>
+                  <span class="legend-item">
+                    <span class="legend-swatch legend-swatch--today"></span>
+                    Today
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-viewport">
+              <div class="chart-y-axis" aria-hidden="true">
+                <span>100%</span>
+                <span>50%</span>
+                <span>0%</span>
+              </div>
+              <div class="chart-plot">
+                <div class="chart-gridlines" aria-hidden="true">
+                  <span class="chart-gridline"></span>
+                  <span class="chart-gridline"></span>
+                  <span class="chart-gridline"></span>
+                </div>
+                <div
+                  id="weekly-chart"
+                  class="weekly-chart"
+                  role="img"
+                  aria-label="Weekly habit completion bar chart for the last 7 days"
+                ></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -264,15 +345,52 @@
         <!-- Habit Tracker Section (Rendered dynamically via script.js) -->
         <section class="habits" aria-labelledby="habits-heading">
           <div class="section-header">
-            <h2 id="habits-heading" class="section-title">My Daily Habits</h2>
-            <p class="section-subtitle">
-              Small steps today, stronger habits tomorrow.
-            </p>
+            <div class="section-heading-group">
+              <h2 id="habits-heading" class="section-title">My Daily Habits</h2>
+              <p class="section-subtitle">
+                Small steps today, stronger habits tomorrow.
+              </p>
+            </div>
+
+            <div
+              id="filter-bar"
+              class="filter-bar"
+              role="group"
+              aria-label="Filter habits"
+            >
+              <button
+                type="button"
+                class="filter-btn is-active"
+                data-filter="all"
+                aria-pressed="true"
+              >
+                All
+                <span id="filter-count-all" class="filter-count">0</span>
+              </button>
+              <button
+                type="button"
+                class="filter-btn"
+                data-filter="done"
+                aria-pressed="false"
+              >
+                Done today
+                <span id="filter-count-done" class="filter-count">0</span>
+              </button>
+              <button
+                type="button"
+                class="filter-btn"
+                data-filter="pending"
+                aria-pressed="false"
+              >
+                Pending
+                <span id="filter-count-pending" class="filter-count">0</span>
+              </button>
+            </div>
           </div>
 
           <div id="habits-grid" class="habits-grid"></div>
 
-          <!-- Empty State (shown when no habits exist) -->
+          <!-- Empty State (shown when no habits exist or filter has no matches) -->
           <div id="empty-state" class="empty-state" hidden>
             <div class="empty-state-icon" aria-hidden="true">
               <svg
@@ -299,8 +417,10 @@
                 />
               </svg>
             </div>
-            <h3 class="empty-state-title">Ready for a fresh start</h3>
-            <p class="empty-state-text">
+            <h3 id="empty-state-title" class="empty-state-title">
+              Ready for a fresh start
+            </h3>
+            <p id="empty-state-text" class="empty-state-text">
               No habits yet. Start building a better routine, one habit at a
               time.
             </p>

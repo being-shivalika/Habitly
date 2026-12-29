@@ -1,6 +1,6 @@
 /* ==========================================================================
    HABITLY — Interactive Habit Tracker Logic (Vanilla ES6+)
-   CodGen Frontend Internship (Week 2)
+   CodGen Frontend Internship (Weeks 2–3)
    ========================================================================== */
 
 (function () {
@@ -12,6 +12,8 @@
   const QUOTE_API_URL = "https://dummyjson.com/quotes/random";
   const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
   const DEFAULT_EMOJI = "🎯";
+  const WEEKLY_WINDOW_DAYS = 7;
+  const VALID_FILTERS = ["all", "done", "pending"];
 
   const EMOJI_OPTIONS = [
     { symbol: "📚", label: "Books" },
@@ -105,9 +107,10 @@
      ---------------------------------------------------------------------- */
   let habits = [];
   let selectedEmoji = DEFAULT_EMOJI;
+  let currentFilter = "all";
   const dom = {};
 
-  /* 3. Utility Helpers
+  /* 3. Utility & Pure Analytics Helpers
      ---------------------------------------------------------------------- */
   function escapeHTML(value) {
     return String(value)
@@ -118,9 +121,139 @@
       .replace(/'/g, "&#39;");
   }
 
-  function getTodayDate() {
+  function getDateString(daysAgo = 0) {
     // Use local timezone (en-CA formats as YYYY-MM-DD) to avoid UTC date shifts.
-    return new Date().toLocaleDateString("en-CA");
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    return date.toLocaleDateString("en-CA");
+  }
+
+  function getTodayDate() {
+    return getDateString(0);
+  }
+
+  function parseLocalDate(dateString) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  function getDayShortName(dateString) {
+    return parseLocalDate(dateString).toLocaleDateString("en-GB", {
+      weekday: "short",
+    });
+  }
+
+  function getShortDateLabel(dateString) {
+    return parseLocalDate(dateString).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+    });
+  }
+
+  function getLastNDates(days = WEEKLY_WINDOW_DAYS) {
+    const dates = [];
+    for (let daysAgo = days - 1; daysAgo >= 0; daysAgo -= 1) {
+      dates.push(getDateString(daysAgo));
+    }
+    return dates;
+  }
+
+  function isValidDateString(value) {
+    return typeof value === "string" && DATE_PATTERN.test(value);
+  }
+
+  function calculateStreak(completedDates) {
+    if (!Array.isArray(completedDates) || completedDates.length === 0) {
+      return 0;
+    }
+
+    const completedSet = new Set(completedDates.filter(isValidDateString));
+    const today = getDateString(0);
+    const yesterday = getDateString(1);
+
+    // Count back from yesterday if today isn't completed yet, so streaks don't reset each morning.
+    let daysAgo = 0;
+    if (!completedSet.has(today)) {
+      if (!completedSet.has(yesterday)) {
+        return 0;
+      }
+      daysAgo = 1;
+    }
+
+    let streak = 0;
+    while (completedSet.has(getDateString(daysAgo))) {
+      streak += 1;
+      daysAgo += 1;
+    }
+
+    return streak;
+  }
+
+  function calculateBestStreak(habitList) {
+    if (!Array.isArray(habitList) || habitList.length === 0) {
+      return 0;
+    }
+
+    return habitList.reduce((best, habit) => {
+      const streak = calculateStreak(habit.completedDates);
+      return streak > best ? streak : best;
+    }, 0);
+  }
+
+  function getWeeklyStats(habitList, days = WEEKLY_WINDOW_DAYS) {
+    const dates = getLastNDates(days);
+    const today = getTodayDate();
+    const totalHabits = Array.isArray(habitList) ? habitList.length : 0;
+
+    const dayStats = dates.map((dateString) => {
+      const completedCount =
+        totalHabits === 0
+          ? 0
+          : habitList.filter((habit) =>
+              habit.completedDates.includes(dateString)
+            ).length;
+      const percentage =
+        totalHabits === 0 ? 0 : Math.round((completedCount / totalHabits) * 100);
+
+      return {
+        dateString,
+        dayLabel: getDayShortName(dateString),
+        shortDate: getShortDateLabel(dateString),
+        isToday: dateString === today,
+        completedCount,
+        totalHabits,
+        percentage,
+      };
+    });
+
+    const totalCompleted = dayStats.reduce(
+      (sum, day) => sum + day.completedCount,
+      0
+    );
+    const totalPossible = totalHabits * dayStats.length;
+    const rate =
+      totalPossible === 0 ? 0 : Math.round((totalCompleted / totalPossible) * 100);
+
+    return {
+      days: dayStats,
+      totalCompleted,
+      totalPossible,
+      rate,
+    };
+  }
+
+  function getFilteredHabits(habitList, filter, today) {
+    if (filter === "done") {
+      return habitList.filter((habit) => habit.completedDates.includes(today));
+    }
+    if (filter === "pending") {
+      return habitList.filter((habit) => !habit.completedDates.includes(today));
+    }
+    return habitList;
+  }
+
+  function formatDaysCount(count) {
+    return `${count} ${count === 1 ? "day" : "days"}`;
   }
 
   function formatDisplayDate(date) {
@@ -184,12 +317,7 @@
     }
     const validItems = parsed.filter(isValidHabitObject).map((item) => {
       const uniqueDates = Array.from(
-        new Set(
-          item.completedDates.filter(
-            (dateStr) =>
-              typeof dateStr === "string" && DATE_PATTERN.test(dateStr)
-          )
-        )
+        new Set(item.completedDates.filter(isValidDateString))
       );
 
       const normalized = {
@@ -274,9 +402,9 @@
     });
   }
 
-  function createHabitCard(habit) {
-    const today = getTodayDate();
+  function createHabitCard(habit, today) {
     const isCompleted = habit.completedDates.includes(today);
+    const streak = calculateStreak(habit.completedDates);
     const accentVariant = getAccentVariant(habit.id);
 
     const safeId = escapeHTML(habit.id);
@@ -285,6 +413,27 @@
     const descriptionMarkup = habit.description
       ? `<p class="habit-description">${escapeHTML(habit.description)}</p>`
       : "";
+
+    const streakLabel = `${streak}-day streak`;
+    const streakMarkup = `
+      <div class="habit-streak-row">
+        <span
+          class="streak-badge${streak > 0 ? " is-active" : ""}"
+          aria-label="Current streak: ${formatDaysCount(streak)}"
+        >
+          <svg class="streak-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12.5 3.5C12.8 6.4 10.6 8.1 9.5 9.8C8.8 10.9 8.5 12 8.5 13C8.5 15.2 10.1 17 12.2 17C14.3 17 16 15.3 16 13.1C16 11.4 15.1 9.9 14.2 8.8C16.9 9.7 19 12.2 19 15.2C19 18.8 16 21 12 21C8 21 5 18.4 5 14.7C5 10.7 8.1 7.6 10.4 5.2C11.1 4.5 11.8 3.9 12.5 3.5Z"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>${streakLabel}</span>
+        </span>
+      </div>
+    `;
 
     const statusMarkup = isCompleted
       ? `<span class="status-pill status-pill--done">Done today</span>`
@@ -313,6 +462,7 @@
         <div class="habit-body">
           <h3 class="habit-title">${safeName}</h3>
           ${descriptionMarkup}
+          ${streakMarkup}
         </div>
         <div class="habit-actions">
           <button
@@ -345,29 +495,80 @@
     `;
   }
 
-  function updateDailySummary() {
-    const today = getTodayDate();
-    const total = habits.length;
-    const completed = habits.filter((habit) =>
-      habit.completedDates.includes(today)
-    ).length;
-    const remaining = total - completed;
+  function renderWeeklyChart(weeklyStats) {
+    const existingColumns = dom.weeklyChart.querySelectorAll(".chart-column");
+    const canUpdateInPlace =
+      existingColumns.length === weeklyStats.days.length &&
+      weeklyStats.days.every(
+        (day, index) => existingColumns[index].dataset.date === day.dateString
+      );
 
-    dom.statDoneValue.textContent = `${completed}/${total}`;
+    if (!canUpdateInPlace) {
+      dom.weeklyChart.innerHTML = weeklyStats.days
+        .map(
+          (day) => `
+            <div
+              class="chart-column${day.isToday ? " is-today" : ""}"
+              data-date="${escapeHTML(day.dateString)}"
+            >
+              <span class="chart-bar-value">${day.percentage}%</span>
+              <div class="chart-bar-track">
+                <div class="chart-bar-fill" style="height: ${day.percentage}%"></div>
+              </div>
+              <span class="chart-day-label">${escapeHTML(day.dayLabel)}</span>
+              <span class="chart-date-label">${day.isToday ? "Today" : escapeHTML(day.shortDate)}</span>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    weeklyStats.days.forEach((day, index) => {
+      const column = dom.weeklyChart.children[index];
+      const tooltip =
+        day.totalHabits === 0
+          ? `${day.dayLabel}, ${day.shortDate}: 0% (no habits tracked)`
+          : `${day.dayLabel}, ${day.shortDate}: ${day.completedCount}/${day.totalHabits} completed (${day.percentage}%)`;
+
+      column.title = tooltip;
+      column.setAttribute("aria-label", tooltip);
+      column.querySelector(".chart-bar-value").textContent = `${day.percentage}%`;
+      column.querySelector(".chart-bar-fill").style.height = `${day.percentage}%`;
+    });
+
+    dom.weeklyChartSummary.textContent = `${weeklyStats.rate}% weekly rate`;
+    dom.weeklyChartSubtitle.textContent =
+      weeklyStats.totalPossible === 0
+        ? "Add a habit to start tracking your 7-day progress."
+        : `${weeklyStats.totalCompleted} of ${weeklyStats.totalPossible} possible completions across the last 7 days.`;
+    dom.weeklyChart.setAttribute(
+      "aria-label",
+      `Weekly habit completion bar chart: ${weeklyStats.rate}% completion rate over the last 7 days.`
+    );
+  }
+
+  function updateSummaryStats(today, completedCount, weeklyStats) {
+    const total = habits.length;
+    const remaining = total - completedCount;
+    const bestStreak = calculateBestStreak(habits);
+
+    dom.statDoneValue.textContent = `${completedCount}/${total}`;
+    dom.statBestStreakValue.textContent = formatDaysCount(bestStreak);
+    dom.statWeeklyValue.textContent = `${weeklyStats.rate}%`;
     dom.statRemainingValue.textContent = String(remaining);
-    dom.statTotalValue.textContent = String(total);
 
     if (total === 0) {
       dom.statDoneMeta.textContent = "No habits added yet";
+      dom.statBestStreakMeta.textContent = "Add a habit to start a streak";
+      dom.statWeeklyMeta.textContent = "No habits tracked yet";
       dom.statRemainingMeta.textContent = "Add a habit to begin";
-      dom.statTotalMeta.textContent = "Active habits tracked";
       return;
     }
 
-    if (completed === total) {
+    if (completedCount === total) {
       dom.statDoneMeta.textContent = "All habits completed today!";
       dom.statRemainingMeta.textContent = "You're all caught up";
-    } else if (completed === 0) {
+    } else if (completedCount === 0) {
       dom.statDoneMeta.textContent = "Ready to start today";
       dom.statRemainingMeta.textContent = "Left to complete today";
     } else {
@@ -375,24 +576,85 @@
       dom.statRemainingMeta.textContent = "Left to complete today";
     }
 
-    dom.statTotalMeta.textContent =
-      total === 1 ? "Active habit tracked" : "Active habits tracked";
+    dom.statBestStreakMeta.textContent =
+      bestStreak > 0 ? "Highest current streak" : "Complete a habit to begin";
+
+    dom.statWeeklyMeta.textContent = `${weeklyStats.totalCompleted}/${weeklyStats.totalPossible} done this week`;
+  }
+
+  function updateFilterControls(totalCount, doneCount, pendingCount) {
+    const counts = {
+      all: totalCount,
+      done: doneCount,
+      pending: pendingCount,
+    };
+
+    dom.filterCountAll.textContent = String(counts.all);
+    dom.filterCountDone.textContent = String(counts.done);
+    dom.filterCountPending.textContent = String(counts.pending);
+
+    dom.filterBar.querySelectorAll(".filter-btn").forEach((button) => {
+      const isActive = button.dataset.filter === currentFilter;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
+  function renderEmptyState(totalCount) {
+    if (totalCount === 0) {
+      dom.emptyStateTitle.textContent = "Ready for a fresh start";
+      dom.emptyStateText.textContent =
+        "No habits yet. Start building a better routine, one habit at a time.";
+      return;
+    }
+
+    if (currentFilter === "done") {
+      dom.emptyStateTitle.textContent = "Nothing completed yet today";
+      dom.emptyStateText.textContent =
+        "Complete a habit to see it appear under Done today.";
+      return;
+    }
+
+    dom.emptyStateTitle.textContent = "All caught up for today!";
+    dom.emptyStateText.textContent =
+      "You've completed every habit on your list. Keep that streak going!";
   }
 
   function renderHabits() {
-    const hasHabits = habits.length > 0;
+    const today = getTodayDate();
+    const totalCount = habits.length;
+    const completedCount = habits.filter((habit) =>
+      habit.completedDates.includes(today)
+    ).length;
+    const pendingCount = totalCount - completedCount;
+    const filteredHabits = getFilteredHabits(habits, currentFilter, today);
+    const weeklyStats = getWeeklyStats(habits, WEEKLY_WINDOW_DAYS);
 
-    if (hasHabits) {
-      dom.habitsGrid.innerHTML = habits.map(createHabitCard).join("");
+    updateFilterControls(totalCount, completedCount, pendingCount);
+
+    if (filteredHabits.length > 0) {
+      dom.habitsGrid.innerHTML = filteredHabits
+        .map((habit) => createHabitCard(habit, today))
+        .join("");
       dom.habitsGrid.hidden = false;
       dom.emptyState.hidden = true;
     } else {
       dom.habitsGrid.innerHTML = "";
       dom.habitsGrid.hidden = true;
+      renderEmptyState(totalCount);
       dom.emptyState.hidden = false;
     }
 
-    updateDailySummary();
+    updateSummaryStats(today, completedCount, weeklyStats);
+    renderWeeklyChart(weeklyStats);
+  }
+
+  function setFilter(nextFilter) {
+    if (!VALID_FILTERS.includes(nextFilter) || nextFilter === currentFilter) {
+      return;
+    }
+    currentFilter = nextFilter;
+    renderHabits();
   }
 
   function showValidationMessage(message, type) {
@@ -567,6 +829,14 @@
       setSelectedEmoji(optionButton.dataset.emoji);
     });
 
+    dom.filterBar.addEventListener("click", (event) => {
+      const filterButton = event.target.closest("[data-filter]");
+      if (!filterButton) {
+        return;
+      }
+      setFilter(filterButton.dataset.filter);
+    });
+
     // Event delegation for dynamically rendered habit cards.
     dom.habitsGrid.addEventListener("click", (event) => {
       const actionButton = event.target.closest("[data-action]");
@@ -591,10 +861,16 @@
 
     dom.statDoneValue = document.getElementById("stat-done-value");
     dom.statDoneMeta = document.getElementById("stat-done-meta");
+    dom.statBestStreakValue = document.getElementById("stat-best-streak-value");
+    dom.statBestStreakMeta = document.getElementById("stat-best-streak-meta");
+    dom.statWeeklyValue = document.getElementById("stat-weekly-value");
+    dom.statWeeklyMeta = document.getElementById("stat-weekly-meta");
     dom.statRemainingValue = document.getElementById("stat-remaining-value");
     dom.statRemainingMeta = document.getElementById("stat-remaining-meta");
-    dom.statTotalValue = document.getElementById("stat-total-value");
-    dom.statTotalMeta = document.getElementById("stat-total-meta");
+
+    dom.weeklyChart = document.getElementById("weekly-chart");
+    dom.weeklyChartSubtitle = document.getElementById("weekly-chart-subtitle");
+    dom.weeklyChartSummary = document.getElementById("weekly-chart-summary");
 
     dom.quoteText = document.getElementById("quote-text");
     dom.quoteAuthor = document.getElementById("quote-author");
@@ -604,11 +880,24 @@
     dom.emojiPicker = document.getElementById("emoji-picker");
     dom.formFeedback = document.getElementById("form-feedback");
 
+    dom.filterBar = document.getElementById("filter-bar");
+    dom.filterCountAll = document.getElementById("filter-count-all");
+    dom.filterCountDone = document.getElementById("filter-count-done");
+    dom.filterCountPending = document.getElementById("filter-count-pending");
+
     dom.habitsGrid = document.getElementById("habits-grid");
     dom.emptyState = document.getElementById("empty-state");
+    dom.emptyStateTitle = document.getElementById("empty-state-title");
+    dom.emptyStateText = document.getElementById("empty-state-text");
+  }
+
+  function exposeConsoleHelpers() {
+    window.getDateString = getDateString;
+    window.calculateStreak = calculateStreak;
   }
 
   function initializeApp() {
+    exposeConsoleHelpers();
     cacheDomElements();
     renderHeaderContext();
     renderEmojiPicker();
